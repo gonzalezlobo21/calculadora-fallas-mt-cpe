@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Calculadora de Fallas MT (Con Carga Previa) — CPE</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #0b1120;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #f59e0b;
+      --success: #10b981;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-size: 1.35rem;
+      margin: 0 0 4px 0;
+      color: var(--primary);
+    }
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .btn-small {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-small:active {
+      opacity: 0.8;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      margin: 0 0 12px 0;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 480px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 12px;
+    }
+    .field:last-child {
+      margin-bottom: 0;
+    }
+    label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+    input::placeholder {
+      color: #475569;
+    }
+    .hint {
+      font-size: 0.74rem;
+      color: #64748b;
+      margin-top: 3px;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #0f172a;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+    .results {
+      display: none;
+    }
+    .results.visible {
+      display: block;
+    }
+    .metric-box {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+    .metric-sub {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    .bar-wrap {
+      margin: 14px 0 6px 0;
+    }
+    .bar-track {
+      height: 14px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+    .bar-range {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(56, 189, 248, 0.35);
+    }
+    .bar-pin {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--accent);
+    }
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .diag-box {
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 0.88rem;
+      margin-top: 10px;
+    }
+    .diag-title {
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .kv-list {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0 0;
+      font-size: 0.85rem;
+    }
+    .kv-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .kv-list li:last-child {
+      border-bottom: none;
+    }
+    .btn-copy {
+      width: 100%;
+      padding: 11px;
+      margin-top: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--success);
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Localizador de Fallas MT — CPE</h1>
+      <p>Versión con Carga Previa · Espacio E3 (k=0, ε, w)</p>
+    </header>
+
+    <div class="toolbar">
+      <button type="button" class="btn-small" onclick="limpiarCampos()">Vaciar campos</button>
+      <button type="button" class="btn-small" onclick="cargarEjemplo()">Cargar ejemplo 15 kV</button>
+    </div>
+
+    <div class="card">
+      <h2>1. Parámetros de la Línea <span class="badge">Plano k = 0</span></h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="lineaNombre">Alimentador / Tramo (opcional)</label>
+          <input type="text" id="lineaNombre" placeholder="Ej: Troncal Norte 15 kV" />
+        </div>
+        <div class="field">
+          <label for="longitudTotal">Longitud total del tramo (km)</label>
+          <input type="number" id="longitudTotal" step="any" placeholder="Ej: 24" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="calibrePreset">Selector rápido de conductor (opcional)</label>
+        <select id="calibrePreset" onchange="aplicarConductor()">
+          <option value="">-- Ingresar valores manualmente --</option>
+          <option value="0.92,0.41,1.15">ACSR 35 mm² (r1=0.92, x1=0.41, k0=1.15)</option>
+          <option value="0.45,0.38,1.07">ACSR 70 mm² (r1=0.45, x1=0.38, k0=1.07)</option>
+          <option value="0.27,0.36,1.00">ACSR 120 mm² (r1=0.27, x1=0.36, k0=1.00)</option>
+          <option value="0.32,0.14,0.40">Subterráneo XLPE 95 mm² (r1=0.32, x1=0.14, k0=0.40)</option>
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="r1">Resistencia r1 (Ω/km)</label>
+          <input type="number" id="r1" step="any" placeholder="Ej: 0.45" />
+        </div>
+        <div class="field">
+          <label for="x1">Reactancia x1 (Ω/km) *</label>
+          <input type="number" id="x1" step="any" placeholder="Ej: 0.38" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="tipoFalla">Tipo de anomalía</label>
+          <select id="tipoFalla" onchange="actualizarTipoFalla()">
+            <option value="mono">Monofásica a tierra (cable/columna/árbol)</option>
+            <option value="fases">Entre fases (bifásica / trifásica)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="k0">Factor tierra k0</label>
+          <input type="number" id="k0" step="any" placeholder="Ej: 1.07 (0 entre fases)" />
+          <span class="hint">k0 = (x0 - x1) / (3·x1)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Lecturas del Evento <span class="badge">Eje w - ε</span></h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="vf">Tensión de fase Vf (V) *</label>
+          <input type="number" id="vf" step="any" placeholder="Ej: 5850 (o 8660 nominal)" />
+          <span class="hint">En 15 kV, fase nominal ≈ 8660 V</span>
+        </div>
+        <div class="field">
+          <label for="ifalla">Corriente de falla If (A) *</label>
+          <input type="number" id="ifalla" step="any" placeholder="Ej: 390" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="angulo">Ángulo de desfasaje φ (grados) — Opcional</label>
+          <input type="number" id="angulo" step="any" placeholder="Vacío = modo inverso" />
+          <span class="hint">Si queda vacío, estima radio máximo (Rf = 0).</span>
+        </div>
+        <div class="field">
+          <label for="icarga">Corriente carga previa Icarga (A) — Opcional</label>
+          <input type="number" id="icarga" step="any" placeholder="Ej: 45 (opcional)" />
+          <span class="hint">Consumo del tramo antes de abrir.</span>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="btn-primary" onclick="calcular()">Calcular Ubicación Acotada</button>
+
+    <div id="resultados" class="card results">
+      <h2>Resultado de Inspección <span class="badge" id="modoBadge">Modo Vectorial</span></h2>
+
+      <div class="metric-box">
+        <div class="metric-label" id="tituloDistancia">Distancia estimada a la falla</div>
+        <div class="metric-value" id="valorDistancia">-- km</div>
+        <div class="metric-sub" id="subDistancia">-- metros | Franja sugerida: --</div>
+      </div>
+
+      <div class="bar-wrap" id="barraWrap" style="display:none;">
+        <div class="bar-track">
+          <div class="bar-range" id="barRange"></div>
+          <div class="bar-pin" id="barPin"></div>
+        </div>
+        <div class="bar-labels">
+          <span>Cabecera (0 km)</span>
+          <span id="labelFin">Fin (-- km)</span>
+        </div>
+      </div>
+
+      <ul class="kv-list" id="listaDetalles"></ul>
+
+      <div class="diag-box">
+        <div class="diag-title" id="diagTitulo">Diagnóstico CPE</div>
+        <div id="diagTexto">--</div>
+      </div>
+
+      <button type="button" class="btn-copy" onclick="copiarReporte()">Copiar reporte para WhatsApp / Bitácora</button>
+    </div>
+  </div>
+
+  <script>
+    let ultimoReporte = "";
+
+    function aplicarConductor() {
+      const val = document.getElementById("calibrePreset").value;
+      if (!val) return;
+      const [r1, x1, k0] = val.split(",");
+      document.getElementById("r1").value = r1;
+      document.getElementById("x1").value = x1;
+      if (document.getElementById("tipoFalla").value === "mono") {
+        document.getElementById("k0").value = k0;
+      } else {
+        document.getElementById("k0").value = "0";
+      }
+    }
+
+    function actualizarTipoFalla() {
+      const tipo = document.getElementById("tipoFalla").value;
+      const k0Input = document.getElementById("k0");
+      if (tipo === "fases") {
+        k0Input.value = "0";
+      } else if (k0Input.value === "0") {
+        k0Input.value = "";
+      }
+    }
+
+    function limpiarCampos() {
+      ["lineaNombre", "longitudTotal", "r1", "x1", "k0", "vf", "ifalla", "angulo", "icarga"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("calibrePreset").value = "";
+      document.getElementById("tipoFalla").value = "mono";
+      document.getElementById("resultados").classList.remove("visible");
+    }
+
+    function cargarEjemplo() {
+      document.getElementById("lineaNombre").value = "Alimentador Rural 15 kV";
+      document.getElementById("longitudTotal").value = "24";
+      document.getElementById("calibrePreset").value = "0.45,0.38,1.07";
+      document.getElementById("r1").value = "0.45";
+      document.getElementById("x1").value = "0.38";
+      document.getElementById("tipoFalla").value = "mono";
+      document.getElementById("k0").value = "1.07";
+      document.getElementById("vf").value = "5850";
+      document.getElementById("ifalla").value = "390";
+      document.getElementById("angulo").value = "34.2";
+      document.getElementById("icarga").value = "45";
+      calcular();
+    }
+
+    function calcular() {
+      const nombre = document.getElementById("lineaNombre").value.trim() || "Tramo MT";
+      const lTotal = parseFloat(document.getElementById("longitudTotal").value);
+      const r1 = parseFloat(document.getElementById("r1").value) || 0;
+      const x1 = parseFloat(document.getElementById("x1").value);
+      const tipo = document.getElementById("tipoFalla").value;
+      const k0 = tipo === "fases" ? 0 : (parseFloat(document.getElementById("k0").value) || 0);
+      const vf = parseFloat(document.getElementById("vf").value);
+      const ifalla = parseFloat(document.getElementById("ifalla").value);
+      const angStr = document.getElementById("angulo").value.trim();
+      const icargaVal = parseFloat(document.getElementById("icarga").value);
+      const tieneCarga = !isNaN(icargaVal) && icargaVal > 0;
+
+      if (isNaN(x1) || x1 <= 0 || isNaN(vf) || vf <= 0 || isNaN(ifalla) || ifalla <= 0) {
+        alert("Ingresa al menos la reactancia x1 (Ω/km), la tensión Vf (V) y la corriente If (A).");
+        return;
+      }
+
+      // Compensación simple por carga previa cuando se ingresa Icarga
+      const iEfectiva = tieneCarga ? Math.max(1, ifalla - icargaVal * 0.5) : ifalla;
+      const zMed = vf / iEfectiva;
+      const factorTierra = 1 + k0;
+      const xLazo = x1 * factorTierra;
+      const rLazo = r1 * factorTierra;
+      const zLazo = Math.sqrt(rLazo * rLazo + xLazo * xLazo);
+
+      const resDiv = document.getElementById("resultados");
+      const lista = document.getElementById("listaDetalles");
+      lista.innerHTML = "";
+
+      let distKm = 0;
+      let dMin = 0;
+      let dMax = 0;
+      let diagTitulo = "";
+      let diagTexto = "";
+
+      if (angStr === "") {
+        document.getElementById("modoBadge").textContent = "Modo Inverso (Sin φ)";
+        document.getElementById("tituloDistancia").textContent = "Radio máximo de búsqueda (Rf = 0)";
+        distKm = zMed / zLazo;
+        dMin = 0;
+        dMax = distKm;
+
+        document.getElementById("valorDistancia").textContent = `Hasta ${distKm.toFixed(2)} km`;
+        document.getElementById("subDistancia").textContent = `${Math.round(distKm * 1000)} m máx. | Recorrer entre km 0.0 y km ${distKm.toFixed(2)}`;
+
+        lista.innerHTML = `
+          <li><span>Corriente efectiva usada:</span><strong>${iEfectiva.toFixed(1)} A${tieneCarga ? ` (If ${ifalla}A - carga)` : ""}</strong></li>
+          <li><span>Impedancia aparente |Zmed|:</span><strong>${zMed.toFixed(2)} Ω</strong></li>
+          <li><span>Impedancia de lazo |Zlazo|:</span><strong>${zLazo.toFixed(3)} Ω/km</strong></li>
+          <li><span>Factor tierra aplicado (1 + k0):</span><strong>${factorTierra.toFixed(2)}</strong></li>
+        `;
+
+        diagTitulo = "Acotamiento por Tope Superior (Sin ángulo φ)";
+        diagTexto = `Al no contar con el ángulo de fase, se asume contacto metálico franco (Rf = 0, nivel ε). La anomalía se encuentra obligatoriamente entre la cabecera y el km ${distKm.toFixed(2)}. Si hubo rama o suelo seco (nivel w), la falla estará aún más cerca de la cabecera.`;
+      } else {
+        const phi = parseFloat(angStr);
+        const rad = (phi * Math.PI) / 180;
+        const rMed = zMed * Math.cos(rad);
+        const xMed = zMed * Math.sin(rad);
+
+        distKm = xMed / xLazo;
+        const distSinAngulo = zMed / xLazo;
+        const rf = Math.max(0, rMed - distKm * rLazo);
+        dMin = Math.max(0, distKm * 0.9);
+        dMax = distKm * 1.1;
+
+        document.getElementById("modoBadge").textContent = "Modo Vectorial (CPE)";
+        document.getElementById("tituloDistancia").textContent = "Distancia estimada a la falla";
+        document.getElementById("valorDistancia").textContent = `${distKm.toFixed(2)} km`;
+        document.getElementById("subDistancia").textContent = `${Math.round(distKm * 1000)} m | Franja sugerida: km ${dMin.toFixed(2)} a km ${dMax.toFixed(2)}`;
+
+        lista.innerHTML = `
+          <li><span>Corriente efectiva usada:</span><strong>${iEfectiva.toFixed(1)} A${tieneCarga ? ` (If ${ifalla}A - carga)` : ""}</strong></li>
+          <li><span>Impedancia medida |Zmed|:</span><strong>${zMed.toFixed(2)} Ω (φ = ${phi}°)</strong></li>
+          <li><span>Componente resistiva Rmed / reactiva Xmed:</span><strong>${rMed.toFixed(2)} Ω / ${xMed.toFixed(2)} Ω</strong></li>
+          <li><span>Resistencia de falla estimada (Rf):</span><strong>${rf.toFixed(2)} Ω</strong></li>
+          <li><span>Distancia aparente sin separar Rf:</span><strong>${distSinAngulo.toFixed(2)} km</strong></li>
+        `;
+
+        if (rf < 1.5) {
+          diagTitulo = "Nivel ε (k = -1): Falla Franca / Contacto Metálico";
+          diagTexto = `Resistencia de contacto muy baja (${rf.toFixed(2)} Ω). Probable contacto directo con cruceta puesta a tierra, rienda o puente cortado. Priorizar inspección de apoyos entre km ${dMin.toFixed(2)} y km ${dMax.toFixed(2)}.`;
+        } else if (rf <= 15) {
+          diagTitulo = "Nivel k = 0: Contacto Intermedio";
+          diagTexto = `Resistencia de falla moderada (${rf.toFixed(2)} Ω), típica de cable en suelo húmedo, columna de hormigón o rama verde. La proyección reactiva evita buscar hasta el km ${distSinAngulo.toFixed(2)}.`;
+        } else {
+          diagTitulo = "Nivel w (k = +1): Falla de Alta Impedancia";
+          diagTexto = `Alta resistencia de contacto (${rf.toFixed(2)} Ω) por rama seca, pedregullo o arena. Sin separar escalas parecería estar a ${distSinAngulo.toFixed(2)} km, pero la proyección en k=0 la ubica cerca del km ${distKm.toFixed(2)}.`;
+        }
+      }
+
+      document.getElementById("diagTitulo").textContent = diagTitulo;
+      document.getElementById("diagTexto").textContent = diagTexto;
+
+      const barraWrap = document.getElementById("barraWrap");
+      if (!isNaN(lTotal) && lTotal > 0) {
+        barraWrap.style.display = "block";
+        document.getElementById("labelFin").textContent = `Fin (${lTotal} km)`;
+        const pctPin = Math.min(100, Math.max(0, (distKm / lTotal) * 100));
+        const pctMin = Math.min(100, Math.max(0, (dMin / lTotal) * 100));
+        const pctMax = Math.min(100, Math.max(0, (dMax / lTotal) * 100));
+        document.getElementById("barPin").style.left = pctPin + "%";
+        document.getElementById("barRange").style.left = pctMin + "%";
+        document.getElementById("barRange").style.width = Math.max(2, pctMax - pctMin) + "%";
+      } else {
+        barraWrap.style.display = "none";
+      }
+
+      ultimoReporte = `📍 *Reporte Localización Falla MT (CPE)*\n` +
+        `• Tramo: ${nombre}\n` +
+        `• Lecturas: Vf=${vf}V | If=${ifalla}A${tieneCarga ? " | Icarga=" + icargaVal + "A" : ""}${angStr !== "" ? " | φ=" + angStr + "°" : " (Sin ángulo)"}\n` +
+        `• Ubicación estimada: *${distKm.toFixed(2)} km* (${Math.round(distKm * 1000)} m)\n` +
+        `• Franja patrullaje: km ${dMin.toFixed(2)} a km ${dMax.toFixed(2)}\n` +
+        `• ${diagTitulo}`;
+
+      resDiv.classList.add("visible");
+    }
+
+    function copiarReporte() {
+      if (!ultimoReporte) return;
+      navigator.clipboard.writeText(ultimoReporte).then(() => {
+        alert("Reporte copiado al portapapeles. Ya puedes pegarlo en WhatsApp.");
+      });
+    }
+  </script>
+</body>
+</html>
